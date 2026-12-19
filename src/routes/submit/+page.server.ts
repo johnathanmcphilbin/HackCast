@@ -1,7 +1,9 @@
 import { fail, isRedirect, redirect } from '@sveltejs/kit';
+import { submissionsOpen } from '#lib/server/config.ts';
 import { requireSession } from '#lib/server/guards.ts';
 import { fetchHackatimeProjects, formatHours } from '#lib/server/hackatime.ts';
 import { parseSubmission, UUID } from '#lib/server/submission-form.ts';
+import { SUBMISSIONS_PAUSED } from '#lib/server/submissions-flag.ts';
 import { latestForProject, submissionsFor, submitProject, SubmitError } from '#lib/server/submissions.ts';
 import { hackatimeAccessToken, listHackcastProjects } from '#lib/server/users.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -15,6 +17,9 @@ async function hackatimeSeconds(hackclubId: string): Promise<Map<string, number>
 
 export const load: PageServerLoad = async (event) => {
 	const session = requireSession(event, '/submit');
+	if (!submissionsOpen()) {
+		return { unavailable: false, projects: [], previous: null };
+	}
 	try {
 		const [projects, submissions, seconds] = await Promise.all([
 			listHackcastProjects(session.sub),
@@ -70,6 +75,9 @@ export const load: PageServerLoad = async (event) => {
 export const actions: Actions = {
 	default: async (event) => {
 		const session = requireSession(event, '/submit');
+		if (!submissionsOpen()) {
+			return fail(403, { errors: {}, values: {}, message: SUBMISSIONS_PAUSED });
+		}
 		const parsed = parseSubmission(await event.request.formData());
 		if (!parsed.ok) return fail(400, { errors: parsed.errors, values: parsed.values, message: null });
 		const input = parsed.value;

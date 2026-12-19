@@ -26,7 +26,7 @@ npm start          # node build — PORT defaults to 3000, HOST to 0.0.0.0
 | `/join` | Old link. Redirects into the same Start Now sign-in. |
 | `/faq`  | Dedicated FAQ page |
 | `/dashboard` | Signed-in. A popup names the HackCast project, then links one of the last 5 Hackatime projects they worked on. Then: the next guest, their project's hours, questions for the guest, the hours race, and submit. |
-| `/submit` | Signed-in. Sends a HackCast project into the review queue. |
+| `/submit` | Signed-in. Sends a HackCast project into the review queue. Closed unless `SUBMISSIONS_OPEN=true`. |
 | `/admin` | Admins only. Live Hackatime activity, sign-up funnel, review speed, hours, countries and charts. |
 | `/admin/reviews` | Reviewers and admins. The queue, approved-but-unsent submissions, and recent decisions. |
 | `/admin/reviews/[id]` | One submission, with the builder's email: approve with hours and a written justification, ask for changes, or reject. Admins can move a rejection back. |
@@ -68,6 +68,8 @@ Tables are created on first use, including `hackcast_projects`. The old `rsvps` 
 ## Submitting and review
 
 `/submit` saves to `submissions` in Postgres. Software hours are read from the linked Hackatime project at submit time; hardware hours come from the builder's journal.
+
+Submissions are closed unless `SUBMISSIONS_OPEN=true`. Unset, the `/submit` page shows a pause notice, the dashboard submit button is replaced, and `POST /submit` is rejected. Review of existing submissions at `/admin/reviews` is unchanged. To reopen, set `SUBMISSIONS_OPEN=true` and restart.
 
 ```
 builder submits /submit                      → pending
