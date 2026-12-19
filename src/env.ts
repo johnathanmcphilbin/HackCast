@@ -58,5 +58,10 @@ export const variables = defineEnvVars({
 	AIRTABLE_TABLE: {
 		schema: optional,
 		description: 'Airtable table name or id that approved submissions are written to.'
+	},
+	SUBMISSIONS_OPEN: {
+		schema: optional,
+		description:
+			'Set to true to accept new project submissions and resubmissions. Unset or any other value keeps /submit closed.'
 	}
 });

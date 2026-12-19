@@ -12,10 +12,12 @@ import {
 	HCA_REDIRECT_URI,
 	PUBLIC_BASE_URL,
 	PUBLIC_HACKATIME_OAUTH_UID,
-	SESSION_SECRET
+	SESSION_SECRET,
+	SUBMISSIONS_OPEN
 } from '$app/env/private';
 import { authReady, cookieSecure, isAdminSlack, redirectUri, type AuthEnv } from './auth-config.ts';
 import { hackatimeCredentials, hackatimeRedirectUri, type HackatimeEnv } from './hackatime.ts';
+import { submissionsAreOpen } from './submissions-flag.ts';
 
 export function authEnv(): AuthEnv {
 	return {
@@ -84,4 +86,9 @@ export function adminEmails(): string | undefined {
 export function airtableTarget(): { apiKey: string; baseId: string; table: string } | undefined {
 	if (!AIRTABLE_API_KEY || !AIRTABLE_BASE_ID || !AIRTABLE_TABLE) return undefined;
 	return { apiKey: AIRTABLE_API_KEY, baseId: AIRTABLE_BASE_ID, table: AIRTABLE_TABLE };
+}
+
+/** New project submissions and resubmissions. Closed unless SUBMISSIONS_OPEN=true. */
+export function submissionsOpen(): boolean {
+	return submissionsAreOpen(SUBMISSIONS_OPEN);
 }

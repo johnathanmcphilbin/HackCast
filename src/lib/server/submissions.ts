@@ -1,5 +1,7 @@
 import type postgres from 'postgres';
+import { submissionsOpen } from './config.ts';
 import type { Decision, SubmissionInput } from './submission-form.ts';
+import { SUBMISSIONS_PAUSED } from './submissions-flag.ts';
 import { database, userId } from './users.ts';
 
 /**
@@ -217,6 +219,7 @@ export async function submitProject(
 	input: SubmissionInput,
 	trackedSeconds: number
 ): Promise<void> {
+	if (!submissionsOpen()) throw new SubmitError(SUBMISSIONS_PAUSED);
 	const sql = await ready();
 	const owner = await userId(sql, hackclubId);
 	await sql.begin(async (tx) => {

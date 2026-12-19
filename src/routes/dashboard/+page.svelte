@@ -105,7 +105,10 @@
 						{#if data.review.status === 'pending'}
 							Waiting for review.
 						{:else if data.review.status === 'changes_requested'}
-							Needs changes: {data.review.feedback} <a href="/submit?project={project.id}">Edit and resubmit</a>
+							Needs changes: {data.review.feedback}
+							{#if data.submissionsOpen}
+								<a href="/submit?project={project.id}">Edit and resubmit</a>
+							{/if}
 						{:else if data.review.status === 'rejected'}
 							Not approved{data.review.feedback ? `: ${data.review.feedback}` : '.'}
 						{:else}
@@ -199,8 +202,12 @@
 	</div>
 
 	<footer class="ship">
-		<p>Ready to ship a project for review</p>
-		<a class="redbtn" href="/submit">Submit for review</a>
+		{#if data.submissionsOpen}
+			<p>Ready to ship a project for review</p>
+			<a class="redbtn" href="/submit">Submit for review</a>
+		{:else}
+			<p>Submissions are paused</p>
+		{/if}
 	</footer>
 
 	<Shop

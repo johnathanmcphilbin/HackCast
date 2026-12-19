@@ -21,7 +21,8 @@ describe('booth routes', () => {
 			DATABASE_URL: 'postgres://127.0.0.1:5432/hackcast',
 			PUBLIC_BASE_URL: base,
 			HACKATIME_CLIENT_ID: 'ht-client',
-			HACKATIME_CLIENT_SECRET: 'ht-secret'
+			HACKATIME_CLIENT_SECRET: 'ht-secret',
+			SUBMISSIONS_OPEN: ''
 		},
 		stdio: ['ignore', 'pipe', 'pipe']
 	});
@@ -61,7 +62,7 @@ describe('booth routes', () => {
 		}
 	});
 
-	it('serves the Hackcast submit page instead of an Airtable embed', async () => {
+	it('shows a pause notice on /submit instead of the form', async () => {
 		await ready();
 		const response = await fetch(`${base}/submit`, {
 			headers: { cookie: `hackcast_session=${session}` },
@@ -69,8 +70,45 @@ describe('booth routes', () => {
 		});
 		assert.equal(response.status, 200);
 		const html = await response.text();
-		assert.match(html, /send it in/);
+		assert.match(html, /Submissions are paused for now/);
+		assert.match(html, /href="\/dashboard"/);
+		assert.doesNotMatch(html, /submit for review/);
+		assert.doesNotMatch(html, /<form[\s>]/);
 		assert.doesNotMatch(html, /airtable\.com/);
+	});
+
+	it('rejects a direct POST to /submit while submissions are closed', async () => {
+		await ready();
+		const response = await fetch(`${base}/submit`, {
+			method: 'POST',
+			headers: {
+				cookie: `hackcast_session=${session}`,
+				// adapter-node treats the request as https unless PROTOCOL_HEADER is set.
+				origin: `https://127.0.0.1:${port}`,
+				'content-type': 'application/x-www-form-urlencoded'
+			},
+			body: new URLSearchParams({
+				projectId: '0b8e7a52-3a8b-4f39-9a51-2f0f5b6f0c11',
+				kind: 'software',
+				description: 'A booth timer that tells you when to stop talking.',
+				codeUrl: 'https://github.com/ada/booth',
+				demoUrl: 'https://booth.example.com',
+				screenshotUrl: 'https://example.com/booth.png',
+				firstName: 'Ada',
+				lastName: 'Lovelace',
+				birthday: '2010-12-10',
+				addressLine1: '1 Analytical Way',
+				city: 'London',
+				state: 'Greater London',
+				postalCode: 'N1 1AA',
+				country: 'United Kingdom'
+			}),
+			redirect: 'manual'
+		});
+		assert.equal(response.status, 403);
+		const html = await response.text();
+		assert.match(html, /Submissions are paused for now/);
+		assert.doesNotMatch(html, /submitted=1/);
 	});
 
 	it('hides the admin area from people who are not staff', async () => {
@@ -95,7 +133,8 @@ describe('booth routes', () => {
 		});
 		assert.equal(response.status, 200);
 		const html = await response.text();
-		assert.match(html, /href="\/submit"/);
+		assert.match(html, /Submissions are paused/);
+		assert.doesNotMatch(html, /href="\/submit"/);
 		assert.match(html, /hello, Ada/);
 		assert.doesNotMatch(html, /connect hackatime/i);
 		assert.doesNotMatch(html, /rsvp for hackcast/i);
@@ -138,5 +177,18 @@ describe('booth routes', () => {
 		assert.doesNotMatch(html, /rsvp for hackcast/i);
 		assert.doesNotMatch(html, /waitlist/i);
 		assert.doesNotMatch(html, /you're on the list/i);
+	});
+
+	it('keeps faq and shop reachable while submissions are closed', async () => {
+		await ready();
+		const faq = await fetch(`${base}/faq`);
+		assert.equal(faq.status, 200);
+		assert.match(await faq.text(), /frequently asked/);
+
+		const shop = await fetch(`${base}/shop`, {
+			headers: { cookie: `hackcast_session=${session}` },
+			redirect: 'manual'
+		});
+		assert.equal(shop.status, 200);
 	});
 });
